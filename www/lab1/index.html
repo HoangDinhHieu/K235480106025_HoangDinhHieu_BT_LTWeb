@@ -5,23 +5,97 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Website 1 - Hoàng Đình Hiếu</title>
   <style>
-    body { margin: 0; min-height: 100vh; display: flex; justify-content: center; align-items: center; font-family: Arial, sans-serif; background: #f4f6f9; }
-    .card { background: #fff; padding: 36px 48px; border-radius: 10px; border-top: 5px solid #2563eb; box-shadow: 0 4px 16px rgba(0,0,0,0.1); text-align: center; min-width: 360px; }
-    h1 { margin: 0 0 8px 0; color: #2563eb; font-size: 30px; }
-    .domain { color: #6b7280; font-size: 14px; margin-bottom: 22px; }
-    .info { text-align: left; line-height: 1.9; font-size: 17px; color: #1f2937; }
+    body { margin: 0; min-height: 100vh; display: flex; justify-content: center; align-items: center; font-family: Arial, sans-serif; background: #f4f6f9; padding: 20px; box-sizing: border-box; }
+    .card { background: #fff; padding: 32px 40px; border-radius: 10px; border-top: 5px solid #2563eb; box-shadow: 0 4px 16px rgba(0,0,0,0.1); width: 100%; max-width: 620px; }
+    h1 { margin: 0 0 6px 0; color: #2563eb; font-size: 28px; text-align: center; }
+    .domain { color: #6b7280; font-size: 14px; text-align: center; margin-bottom: 18px; }
+    .info { line-height: 1.8; font-size: 16px; color: #1f2937; background: #eff6ff; padding: 14px 18px; border-radius: 8px; margin-bottom: 20px; }
+    .controls { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    input, select { padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; }
+    input { flex: 1; min-width: 150px; }
+    button { background: #2563eb; color: #fff; border: none; padding: 9px 16px; border-radius: 6px; font-size: 14px; font-weight: bold; cursor: pointer; }
+    button:hover { background: #1d4ed8; }
+    #status { font-size: 14px; margin-bottom: 12px; color: #047857; font-weight: bold; }
+    table { width: 100%; border-collapse: collapse; font-size: 15px; }
+    th, td { border: 1px solid #e2e8f0; padding: 9px 12px; text-align: left; }
+    th { background: #dbeafe; color: #1e3a8a; }
+    .summary { margin-top: 12px; font-size: 14px; color: #374151; display: flex; justify-content: space-between; }
   </style>
 </head>
 <body>
   <div class="card">
     <h1>Website 1</h1>
     <div class="domain">lab1.ngaymaiconang.id.vn</div>
+
     <div class="info">
       <div><b>Họ và tên:</b> Hoàng Đình Hiếu</div>
       <div><b>MSSV:</b> K235480106025</div>
       <div><b>Lớp:</b> K59.KMT.K01</div>
       <div><b>Học phần:</b> Lập trình web</div>
     </div>
+
+    <div class="controls">
+      <input id="q" type="text" placeholder="Tìm tên sinh viên...">
+      <select id="sort">
+        <option value="">Mặc định</option>
+        <option value="desc">Tiền giảm dần</option>
+      </select>
+      <button onclick="goiAPI()">Gọi API</button>
+    </div>
+
+    <div id="status"></div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>STT</th>
+          <th>Họ và tên</th>
+          <th>Số tiền (VND)</th>
+          <th>Xếp hạng</th>
+        </tr>
+      </thead>
+      <tbody id="tbody">
+        <tr><td colspan="4" style="text-align:center;color:#6b7280;">Nhấn nút "Gọi API" để tải dữ liệu từ Node-RED</td></tr>
+      </tbody>
+    </table>
+
+    <div id="summary" class="summary"></div>
   </div>
+
+  <script>
+    async function goiAPI() {
+      const q = document.getElementById('q').value.trim();
+      const sort = document.getElementById('sort').value;
+      const params = new URLSearchParams();
+      if (q) params.set('q', q);
+      if (sort) params.set('sort', sort);
+      const url = params.toString() ? `/api/tacke?${params}` : '/api/tacke';
+
+      const statusEl = document.getElementById('status');
+      statusEl.textContent = 'Đang gọi API...';
+
+      try {
+        const res = await fetch(url);
+        const data = await res.json();
+        if (data.ok === 1) {
+          statusEl.textContent = `Trạng thái: ${data.msg} (${url})`;
+          document.getElementById('tbody').innerHTML = data.dssv.map((sv, i) => `
+            <tr>
+              <td>${i + 1}</td>
+              <td>${sv.name}</td>
+              <td>${sv.money.toLocaleString('vi-VN')} đ</td>
+              <td><b>${sv.rank}</b></td>
+            </tr>
+          `).join('');
+          document.getElementById('summary').innerHTML =
+            `<span><b>Tổng tiền:</b> ${data.tong_tien.toLocaleString('vi-VN')} đ</span>` +
+            `<span><b>Trung bình:</b> ${data.trung_binh.toLocaleString('vi-VN')} đ</span>`;
+        }
+      } catch (err) {
+        statusEl.style.color = '#dc2626';
+        statusEl.textContent = 'Lỗi gọi API: ' + err.message;
+      }
+    }
+  </script>
 </body>
 </html>
